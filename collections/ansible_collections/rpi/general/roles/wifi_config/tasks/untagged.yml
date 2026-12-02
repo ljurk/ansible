@@ -1,0 +1,32 @@
+---
+- name: Install required package for Wi-Fi
+  apt:
+    name: wpasupplicant
+    state: present
+  become: true
+
+- name: Create wpa_supplicant configuration directory
+  file:
+    path: /etc/wpa_supplicant
+    state: directory
+    owner: root
+    group: root
+    mode: u=rwx,g=rx,o=rx
+  become: true
+
+- name: Configure wpa_supplicant for Wi-Fi
+  template:
+    src: wpa_supplicant.conf.j2
+    dest: /etc/wpa_supplicant/wpa_supplicant.conf
+    owner: root
+    group: root
+    mode: u=rw,g=,o=
+  become: true
+  notify: Restart networking
+
+- name: Enable Wi-Fi interface
+  lineinfile:
+    path: /etc/network/interfaces
+    line: "allow-hotplug wlan0"
+    state: present
+  become: true
