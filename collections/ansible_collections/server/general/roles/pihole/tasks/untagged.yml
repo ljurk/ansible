@@ -1,0 +1,43 @@
+---
+- name: Create folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - /opt/pihole
+    - /opt/pihole/etc
+    - /opt/pihole/dnsmasq.d
+
+- name: Disable systemd-resolve
+  ansible.builtin.service:
+    name: systemd-resolved.service
+    enabled: false
+    state: stopped
+
+- name: Start container
+  containers.podman.podman_container:
+    name: pihole
+    image: docker.io/pihole/pihole
+    hostname: pihole
+    network:
+      - podman-dns
+    ports:
+      - "80:80"
+      - "192.168.0.4:53:53/udp"
+      - "53:53/tcp"
+    env:
+      VIRTUAL_HOST: dns.turtok.duckdns.org
+      PROXY_LOCATION: dns.turtok.duckdns.org
+      TZ: Etc/UTC
+    volumes:
+      - /opt/pihole/etc:/etc/pihole
+      - /opt/pihole/dnsmasq.d:/etc/dnsmasq.d
+    generate_systemd:
+      path: /etc/systemd/system/
+      new: true
+
+- name: Start and enable service
+  ansible.builtin.systemd:
+    name: container-pihole.service
+    enabled: true
+    state: started
