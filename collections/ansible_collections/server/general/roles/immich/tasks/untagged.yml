@@ -10,6 +10,7 @@
     - path: /opt/immich/db
       owner: 999
     - path: /opt/immich/model-cache
+    - path: /opt/immich/server-cache
 
 - name: Start redis
   containers.podman.podman_container:
@@ -26,7 +27,7 @@
 - name: Start db
   containers.podman.podman_container:
     name: immich-db
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade
     state: quadlet
     quadlet_options:
       - |
@@ -44,7 +45,7 @@
 - name: Start machine_learing
   containers.podman.podman_container:
     name: immich-machine-learning
-    image: ghcr.io/immich-app/immich-machine-learning:v3
+    image: ghcr.io/immich-app/immich-machine-learning:v4
     state: quadlet
     quadlet_options:
       - |
@@ -58,7 +59,7 @@
 - name: Start immich
   containers.podman.podman_container:
     name: immich
-    image: ghcr.io/immich-app/immich-server:v3
+    image: ghcr.io/immich-app/immich-server:v4
     state: quadlet
     env:
       DB_HOSTNAME: immich-db
@@ -76,6 +77,7 @@
         WantedBy=default.target
     volumes:
       - /data/images:/data
+      - /opt/immich/server-cache:/cache:rw
       - /etc/localtime:/etc/localtime:ro
     ports:
       - "127.0.0.1:2283:2283"
